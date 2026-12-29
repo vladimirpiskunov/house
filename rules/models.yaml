@@ -1,0 +1,37 @@
+# Default Orca worker models and effort levels.
+# Precedence: latest user instruction -> project AGENTS.md -> this file.
+# Model families: openai, gemini, claude. Antigravity can also run Claude.
+
+roles:
+  research:       # For another provider or a long run only; local reads and checks use native subagents.
+    primary:  { agent: antigravity, model: gemini-helium, effort: high }
+    fallback: { agent: codex,       model: gpt-6.2-sol,   effort: high }
+
+  implementation:
+    primary:  { agent: antigravity, model: gemini-helium, effort: high }
+    fallback: { agent: codex,       model: gpt-6.2-sol,   effort: high }
+
+  review:
+    # Antigravity flags: omit --effort for gemini-4-neon-xhigh; pass --effort high for gemini-helium.
+    # Review order:
+    #   1) Use a fresh blind reviewer from a family not involved in the work (table below).
+    #   2) If none is free, or the owner wants one family: use a fresh blind agent
+    #      (prefer main's family over coder's) and state the overlap plainly.
+    by_involved_families:
+      openai:               { agent: antigravity, model: gemini-4-neon-xhigh }
+      gemini:               { agent: codex,       model: gpt-6.3-astra,   effort: xhigh }
+      claude:               { agent: codex,       model: gpt-6.3-astra,   effort: xhigh }
+      openai+gemini:        { agent: claude,      model: claude-opus-5-6, effort: xhigh }
+      openai+claude:        { agent: antigravity, model: gemini-4-neon-xhigh }
+      gemini+claude:        { agent: codex,       model: gpt-6.3-astra,   effort: xhigh }
+      openai+gemini+claude: use step 2 above (prefer main's family; state the overlap)
+
+  escalation:
+    # For a dispute still open after recheck, or a stalled approach.
+    # Pick a fresh family not involved in the work; if none is free, use review step 2.
+    primary: { agent: claude, model: claude-opus-5-6, effort: xhigh }
+
+on_unavailable:
+  routine:              Use the listed fallback (research, implementation) and tell the owner.
+  review_or_escalation: Follow the review order above (state any family overlap); never silently lower effort.
+  owner_named:          Ask before replacing a model the owner named for this task.
